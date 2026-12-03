@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Commande {{ order.order_number }} · Raket{% endblock %}
+{% block body_class %}kiosk{% endblock %}
+{% block content %}
+<section class="confirmation">
+  <p class="eyebrow">MERCI POUR VOTRE COMMANDE</p>
+  <h1>Votre numéro</h1>
+  <p class="order-number">{{ order.order_number }}</p>
+  <p>{% if order.status == 'awaiting_payment' %}Rendez-vous au comptoir pour régler et lancer la préparation.{% else %}Votre commande est en préparation.{% endif %}</p>
+  <a class="button primary" href="{{ url_for('kiosk_home') }}">Terminé</a>
+</section>
+{% endblock %}

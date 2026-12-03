@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Cuisine · Raket{% endblock %}
+{% block content %}
+<div class="page-heading" data-auto-refresh="15"><div><p class="eyebrow">ÉQUIPE · CUISINE</p><h1>À préparer</h1></div><span class="refresh-note">Actualisation automatique · 15 s</span></div>
+<div class="kitchen-grid">
+{% for order in orders %}
+<article class="kitchen-ticket">
+  <header><span>Commande</span><strong>{{ order.order_number }}</strong></header>
+  <p>{{ 'Sur place' if order.order_type == 'dine_in' else 'À emporter' }} · {{ order.created_at }}</p>
+  <ul class="ticket-items">
+    {% for item in items[order.id] %}
+    <li><strong>{{ item.quantity }} × {{ item.name_snapshot }}</strong>
+      {% if item.details.choices %}
+        <small>{% for slot, choice in item.details.choices.items() %}{{ slot_labels[slot] }} : {{ choice.name }}{% if not loop.last %} · {% endif %}{% endfor %}</small>
+      {% endif %}
+      {% if item.details.removed %}<small>Sans {{ item.details.removed|join(', ') }}</small>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  <form method="post" action="{{ url_for('mark_ready', order_number=order.order_number) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="button primary" type="submit">Prête</button>
+  </form>
+</article>
+{% else %}<p class="empty-state">Aucune commande à préparer.</p>{% endfor %}
+</div>
+{% endblock %}

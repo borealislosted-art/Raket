@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Tableau de bord · Raket{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><p class="eyebrow">RÉSUMÉ DU JOUR · {{ today }}</p><h1>Tableau de bord</h1></div>
+  <a class="button secondary" href="{{ url_for('admin_orders') }}">Toutes les commandes</a>
+</div>
+<section class="summary-grid" aria-label="Bilan des paiements">
+  {% for method, label in [('card', 'Carte simulée'), ('counter', 'Au comptoir')] %}
+    {% set total = totals|selectattr('payment_method', 'equalto', method)|first %}
+    <article class="summary-card">
+      <img src="{{ url_for('static', filename='icons/cash.svg' if method == 'counter' else 'icons/credit-card.svg') }}" alt="">
+      <span>{{ label }}</span><strong>{{ total.total_cents|money if total else '0,00 €' }}</strong>
+      <small>{{ total.order_count if total else 0 }} commande(s) encaissée(s)</small>
+    </article>
+  {% endfor %}
+</section>
+<section class="panel">
+  <div class="section-title"><h2>Dernières commandes</h2><a href="{{ url_for('admin_orders') }}">Voir tout</a></div>
+  {% include "admin/_orders_table.html" %}
+</section>
+{% endblock %}

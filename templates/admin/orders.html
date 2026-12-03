@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Commandes · Raket{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">HISTORIQUE</p><h1>Commandes</h1></div></div>
+<form class="filter-form panel" method="get">
+  <label>Du <input type="date" name="start" value="{{ start }}"></label>
+  <label>Au <input type="date" name="end" value="{{ end }}"></label>
+  <label>Statut
+    <select name="status">
+      <option value="">Tous</option>
+      {% for value, label in [('awaiting_payment','En attente de paiement'),('preparing','En préparation'),('ready','Prête'),('completed','Remise'),('cancelled','Annulée')] %}
+      <option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <button class="button primary" type="submit">Filtrer</button>
+</form>
+<section class="panel">{% include "admin/_orders_table.html" %}</section>
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Comptoir · Raket{% endblock %}
+{% block content %}
+<div class="page-heading" data-auto-refresh="15"><div><p class="eyebrow">ÉQUIPE · COMPTOIR</p><h1>Encaissement et remise</h1></div></div>
+<div class="order-list">
+{% for order in orders %}
+<article class="order-card">
+  <div><span class="eyebrow">COMMANDE</span><strong class="order-card-number">{{ order.order_number }}</strong></div>
+  <div><span class="status status-{{ order.status }}">{{ order.status|replace('_',' ') }}</span>
+    <p>{{ order.total_cents|money }} · {{ order.created_at }}</p>
+    <p>{{ 'Sur place' if order.order_type == 'dine_in' else 'À emporter' }} · {{ 'Carte simulée' if order.payment_method == 'card' else 'Au comptoir' }}</p>
+    <ul class="ticket-items">
+      {% for item in items[order.id] %}
+      <li><strong>{{ item.quantity }} × {{ item.name_snapshot }}</strong>
+        {% if item.details.choices %}<small>{% for slot, choice in item.details.choices.items() %}{{ slot_labels[slot] }} : {{ choice.name }}{% if not loop.last %} · {% endif %}{% endfor %}</small>{% endif %}
+        {% if item.details.removed %}<small>Sans {{ item.details.removed|join(', ') }}</small>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+  <div class="order-actions">
+    {% if order.status == 'awaiting_payment' %}
+      <form method="post" action="{{ url_for('counter_pay', order_number=order.order_number) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button primary" type="submit">Encaisser · lancer en cuisine</button></form>
+    {% elif order.status == 'ready' %}
+      <form method="post" action="{{ url_for('complete_order', order_number=order.order_number) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button primary" type="submit">Remise effectuée</button></form>
+    {% endif %}
+    <form method="post" action="{{ url_for('cancel_order', order_number=order.order_number) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button danger" type="submit">Annuler</button></form>
+  </div>
+</article>
+{% else %}<p class="empty-state">Aucun encaissement ou retrait en attente.</p>{% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,19 @@
+<div class="table-wrap">
+<table>
+  <thead><tr><th>N°</th><th>Date</th><th>Service</th><th>Paiement</th><th>Statut</th><th>Total</th></tr></thead>
+  <tbody>
+  {% for order in orders %}
+    <tr>
+      <td><strong>{{ order.order_number }}</strong></td>
+      <td>{{ order.created_at }}</td>
+      <td>{{ 'Sur place' if order.order_type == 'dine_in' else 'À emporter' }}</td>
+      <td>{{ 'Carte simulée' if order.payment_method == 'card' else 'Au comptoir' }}</td>
+      <td><span class="status status-{{ order.status }}">{{ order.status|replace('_', ' ') }}</span></td>
+      <td>{{ order.total_cents|money }}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="6">Aucune commande.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>

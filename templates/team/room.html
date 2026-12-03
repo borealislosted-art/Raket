@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Écran de salle · Raket{% endblock %}
+{% block body_class %}room-screen{% endblock %}
+{% block content %}
+<div class="page-heading" data-auto-refresh="10"><div><p class="eyebrow">SUIVI DES COMMANDES</p><h1>Vos commandes</h1></div></div>
+<div class="room-columns">
+  <section><h2>En préparation</h2><div class="room-numbers">{% for order in orders if order.status == 'preparing' %}<span>{{ order.order_number }}</span>{% else %}<p>Aucune</p>{% endfor %}</div></section>
+  <section><h2>Prêtes</h2><div class="room-numbers ready">{% for order in orders if order.status == 'ready' %}<span>{{ order.order_number }}</span>{% else %}<p>Aucune</p>{% endfor %}</div></section>
+</div>
+{% endblock %}

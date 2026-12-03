@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Paiement · Raket{% endblock %}
+{% block body_class %}kiosk{% endblock %}
+{% block content %}
+<section class="narrow checkout-panel">
+  <p class="eyebrow">DERNIÈRE ÉTAPE</p>
+  <h1>Comment souhaitez-vous payer ?</h1>
+  <p class="checkout-total">Total <strong>{{ total|money }}</strong></p>
+  <form method="post" action="{{ url_for('place_order') }}" class="payment-options" data-submit-once>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="payment-card" name="payment_method" value="card" type="submit">
+      <strong>Carte</strong><span>Paiement simulé.</span>
+    </button>
+    <button class="payment-card" name="payment_method" value="counter" type="submit">
+      <strong>Au comptoir</strong><span>Payez auprès de l'équipe avant la préparation.</span>
+    </button>
+  </form>
+  <a class="button secondary" href="{{ url_for('kiosk_menu') }}#panier">Retour au panier</a>
+</section>
+{% endblock %}

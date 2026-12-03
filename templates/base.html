@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Raket{% endblock %}</title>
+  <link rel="icon" href="{{ url_for('static', filename='logo.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script defer src="{{ url_for('static', filename='js/app.js', v=2) }}"></script>
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  <header class="topbar">
+    <a class="brand" href="{{ url_for('kiosk_home') }}"><img src="{{ url_for('static', filename='logo.svg') }}" alt=""> Raket</a>
+    {% if is_admin %}
+    <nav aria-label="Navigation équipe">
+      <a href="{{ url_for('admin_dashboard') }}">Admin</a>
+      <a href="{{ url_for('admin_catalog') }}">Catalogue</a>
+      <a href="{{ url_for('kitchen') }}">Cuisine</a>
+      <a href="{{ url_for('counter') }}">Comptoir</a>
+      <form method="post" action="{{ url_for('logout') }}" class="inline-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="link-button" type="submit">Déconnexion</button>
+      </form>
+    </nav>
+    {% endif %}
+  </header>
+  <main class="page">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <p class="notice {{ category }}" role="status">{{ message }}</p>
+      {% endfor %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+  {% if session.get('cart') %}
+  <form id="idle-clear" method="post" action="{{ url_for('cart_clear') }}" hidden>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  </form>
+  <div id="idle-warning" class="modal-backdrop" hidden role="alertdialog" aria-modal="true" aria-labelledby="idle-title">
+    <div class="modal">
+      <h2 id="idle-title">Toujours là ?</h2>
+      <p>Votre commande sera effacée dans 10 secondes.</p>
+      <button class="button primary" type="button" data-continue>Continuer ma commande</button>
+    </div>
+  </div>
+  {% endif %}
+  {% block overlays %}{% endblock %}
+</body>
+</html>

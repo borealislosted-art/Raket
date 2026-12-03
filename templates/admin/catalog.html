@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}Catalogue · Raket{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">CONFIGURATION</p><h1>Catalogue</h1></div></div>
+<section class="panel">
+  <h2>Catégories</h2>
+  <div class="admin-list">
+    {% for category in categories %}
+    <form method="post" action="{{ url_for('save_category') }}" class="inline-edit">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="id" value="{{ category.id }}">
+      <label class="sr-only" for="category-{{ category.id }}">Nom de la catégorie</label>
+      <input id="category-{{ category.id }}" name="name" value="{{ category.name }}" required>
+      <label class="check-line"><input type="checkbox" name="active" value="1" {% if category.active %}checked{% endif %}> Active</label>
+      <button class="button secondary" type="submit">Enregistrer</button>
+    </form>
+    {% endfor %}
+    <form method="post" action="{{ url_for('save_category') }}" class="inline-edit">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="sr-only" for="new-category">Nouvelle catégorie</label><input id="new-category" name="name" placeholder="Nouvelle catégorie" required>
+      <button class="button primary" type="submit">Créer</button>
+    </form>
+  </div>
+</section>
+<section class="panel">
+  <h2>Ingrédients</h2>
+  <div class="admin-list">
+    {% for ingredient in ingredients %}
+    <form method="post" action="{{ url_for('save_ingredient') }}" class="inline-edit">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="id" value="{{ ingredient.id }}">
+      <label class="sr-only" for="ingredient-{{ ingredient.id }}">Nom de l'ingrédient</label>
+      <input id="ingredient-{{ ingredient.id }}" name="name" value="{{ ingredient.name }}" required>
+      <label class="check-line"><input type="checkbox" name="active" value="1" {% if ingredient.active %}checked{% endif %}> Actif</label>
+      <button class="button secondary" type="submit">Enregistrer</button>
+    </form>
+    {% endfor %}
+    <form method="post" action="{{ url_for('save_ingredient') }}" class="inline-edit">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="sr-only" for="new-ingredient">Nouvel ingrédient</label><input id="new-ingredient" name="name" placeholder="Nouvel ingrédient" required>
+      <button class="button primary" type="submit">Créer</button>
+    </form>
+  </div>
+</section>
+<section class="panel">
+  <h2>Produits et menus</h2>
+  <form method="post" action="{{ url_for('save_product') }}" enctype="multipart/form-data" class="product-admin-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <h3>Ajouter un produit</h3>
+    <div class="form-grid">
+      <label>Nom<input name="name" required></label>
+      <label>Catégorie<select name="category_id" required>{% for category in categories %}<option value="{{ category.id }}">{{ category.name }}</option>{% endfor %}</select></label>
+      <label>Prix (centimes)<input type="number" name="price_cents" min="0" step="1" required></label>
+      <label>Photo (JPG, PNG, WEBP · 3 Mo max)<input type="file" name="photo" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"></label>
+    </div>
+    <label class="check-line"><input type="checkbox" name="active" value="1" checked> Actif</label>
+    <label class="check-line"><input type="checkbox" name="is_menu" value="1" data-menu-toggle> Menu composé</label>
+    <fieldset class="menu-config" hidden>
+      <legend>Catégories de choix du menu</legend>
+      {% for slot, label in [('main','Plat'),('side','Accompagnement'),('drink','Boisson')] %}
+      <label>{{ label }}<select name="category_{{ slot }}">{% for category in categories %}<option value="{{ category.id }}">{{ category.name }}</option>{% endfor %}</select></label>
+      {% endfor %}
+    </fieldset>
+    <fieldset><legend>Ingrédients (pour personnaliser le produit)</legend>
+      <div class="check-grid">{% for ingredient in ingredients if ingredient.active %}
+      <label class="check-line"><input type="checkbox" name="ingredient_ids" value="{{ ingredient.id }}">{{ ingredient.name }}</label>
+      {% endfor %}</div>
+    </fieldset>
+    <button class="button primary" type="submit">Créer le produit</button>
+  </form>
+  <div class="product-admin-list">
+  {% for product in products %}
+    <details class="admin-product">
+      <summary>{{ product.name }} · {{ product.price_cents|money }} · {{ product.category_name }}{% if product.is_menu %} · Menu{% endif %}{% if product.sold_out %} · Rupture{% endif %}</summary>
+      <form method="post" action="{{ url_for('save_product') }}" enctype="multipart/form-data" class="product-admin-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="id" value="{{ product.id }}">
+        <div class="form-grid">
+          <label>Nom<input name="name" value="{{ product.name }}" required></label>
+          <label>Catégorie<select name="category_id">{% for category in categories %}<option value="{{ category.id }}" {% if category.id == product.category_id %}selected{% endif %}>{{ category.name }}</option>{% endfor %}</select></label>
+          <label>Prix (centimes)<input type="number" name="price_cents" value="{{ product.price_cents }}" min="0" step="1" required></label>
+          <label>Remplacer la photo<input type="file" name="photo" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"></label>
+        </div>
+        <label class="check-line"><input type="checkbox" name="active" value="1" {% if product.active %}checked{% endif %}> Actif</label>
+        <label class="check-line"><input type="checkbox" name="is_menu" value="1" data-menu-toggle {% if product.is_menu %}checked{% endif %}> Menu composé</label>
+        <fieldset class="menu-config" {% if not product.is_menu %}hidden{% endif %}>
+          <legend>Catégories de choix</legend>
+          {% for slot, label in [('main','Plat'),('side','Accompagnement'),('drink','Boisson')] %}
+          <label>{{ label }}<select name="category_{{ slot }}">
+            {% for category in categories %}<option value="{{ category.id }}" {% for component, options in menu_data.get(product.id, []) %}{% if component.slot == slot and component.category_id == category.id %}selected{% endif %}{% endfor %}>{{ category.name }}</option>{% endfor %}
+          </select></label>
+          {% endfor %}
+        </fieldset>
+        <fieldset><legend>Ingrédients</legend><div class="check-grid">
+        {% for ingredient in ingredients %}
+          <label class="check-line"><input type="checkbox" name="ingredient_ids" value="{{ ingredient.id }}" {% for row in product_ingredient_links.get(product.id, []) %}{% if row == ingredient.id %}checked{% endif %}{% endfor %}>{{ ingredient.name }}</label>
+        {% endfor %}
+        </div></fieldset>
+        <button class="button primary" type="submit">Enregistrer</button>
+      </form>
+      <form method="post" action="{{ url_for('toggle_sold_out', product_id=product.id) }}" class="inline-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="button {{ 'secondary' if product.sold_out else 'warning' }}" type="submit">{{ 'Remettre disponible' if product.sold_out else 'Marquer en rupture' }}</button>
+      </form>
+      {% if product.is_menu %}
+      <div class="menu-options">
+        <h4>Options et suppléments</h4>
+        {% for component, options in menu_data.get(product.id, []) %}
+        <div><strong>{{ slot_labels[component.slot] }} ({{ component.category_name }})</strong>
+          {% for option in options %}
+          <form method="post" action="{{ url_for('save_menu_option') }}" class="inline-edit">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="menu_id" value="{{ product.id }}"><input type="hidden" name="component_id" value="{{ component.id }}">
+            <input type="hidden" name="product_id" value="{{ option.id }}">
+            <span>{{ option.name }}</span><label>Supplément (centimes)<input type="number" name="surcharge_cents" min="0" value="{{ option.surcharge_cents }}"></label>
+            <button class="button secondary" type="submit">Enregistrer</button>
+          </form>
+          {% endfor %}
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </details>
+  {% endfor %}
+  </div>
+</section>
+{% endblock %}

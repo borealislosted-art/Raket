@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}Composer ma commande · Raket{% endblock %}
+{% block body_class %}kiosk{% endblock %}
+{% block content %}
+<div class="menu-heading">
+  <div>
+    <p class="eyebrow">COMMANDE {{ 'SUR PLACE' if session.order_type == 'dine_in' else 'À EMPORTER' }}</p>
+    <h1>Qu'est-ce qui vous ferait plaisir ?</h1>
+  </div>
+  <a class="button secondary" href="{{ url_for('kiosk_home') }}">Changer le service</a>
+</div>
+<nav class="category-nav" aria-label="Catégories">
+  {% for category in categories %}<a href="#cat-{{ category.id }}">{{ category.name }}</a>{% endfor %}
+</nav>
+{% for category in categories %}
+  {% set category_products = products|selectattr('category_id', 'equalto', category.id)|list %}
+  {% if category_products %}
+  <section class="catalog-section" id="cat-{{ category.id }}">
+    <h2>{{ category.name }}</h2>
+    <div class="product-grid">
+      {% for product in category_products %}
+      <article class="product-card {% if product.sold_out %}unavailable{% endif %}">
+        {% if product.photo %}
+          <img class="product-photo" src="{{ url_for('static', filename='uploads/' ~ product.photo) }}" alt="">
+        {% else %}
+          <div class="product-photo placeholder" aria-hidden="true">🍽</div>
+        {% endif %}
+        <div class="product-info">
+          <h3>{{ product.name }}</h3>
+          <p class="price">{{ product.price_cents|money }}</p>
+          {% if product.sold_out %}
+            <p class="sold-label">Indisponible</p>
+          {% else %}
+          <form method="post" action="{{ url_for('cart_add') }}" class="add-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="product_id" value="{{ product.id }}">
+            <input type="hidden" name="quantity" value="1">
+            {% if product.is_menu %}
+              <div class="menu-choice">
+                {% for slot in slots %}
+                  <label>{{ slot_labels[slot] }}
+                    <select name="choice_{{ slot }}" required>
+                      <option value="">Choisir</option>
+                      {% for option in components.get(product.id, {}).get(slot, []) %}
+                        <option value="{{ option.id }}">{{ option.name }}{% if option.surcharge_cents %} (+{{ option.surcharge_cents|money }}){% endif %}</option>
+                      {% endfor %}
+                    </select>
+                  </label>
+                {% endfor %}
+              </div>
+            {% endif %}
+            {% if ingredients.get(product.id) and not product.is_menu %}
+              <details class="ingredient-picker">
+                <summary>Personnaliser / retirer un ingrédient</summary>
+                {% for ingredient in ingredients[product.id] %}
+                  <label class="check-line"><input type="checkbox" name="removed" value="{{ ingredient.id }}"> Sans {{ ingredient.name }}</label>
+                {% endfor %}
+              </details>
+            {% endif %}
+            {% if product.is_menu %}
+              <details class="ingredient-picker">
+                <summary>Personnaliser le plat</summary>
+                {% for option in components.get(product.id, {}).get('main', []) %}
+                  {% if ingredients.get(option.id) %}
+                  <div class="menu-ingredient-group" data-menu-main="{{ option.id }}" hidden>
+                    <strong>Ingrédients de {{ option.name }}</strong>
+                    {% for ingredient in ingredients[option.id] %}
+                      <label class="check-line"><input type="checkbox" name="removed" value="{{ ingredient.id }}"> Sans {{ ingredient.name }}</label>
+                    {% endfor %}
+                  </div>
+                  {% endif %}
+                {% endfor %}
+              </details>
+            {% endif %}
+            <button type="submit" class="button add-button">Ajouter · {{ product.price_cents|money }}</button>
+          </form>
+          {% endif %}
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+{% endfor %}
+<section class="cart-panel" id="panier">
+  <div class="section-title"><h2>Votre panier</h2><strong>{{ total|money }}</strong></div>
+  {% if cart %}
+    <ul class="cart-list">
+      {% for line in cart %}
+      <li>
+        <div>
+          <strong>{{ line.name }}</strong>
+          {% if line.choices %}<p>{% for slot, choice in line.choices.items() %}{{ slot_labels[slot] }} : {{ choice.name }}{% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}
+          {% if line.removed %}<p>Sans {{ line.removed|join(', ') }}</p>{% endif %}
+          <span>{{ line.unit_price_cents|money }} / unité</span>
+        </div>
+        <form method="post" action="{{ url_for('cart_update') }}" class="quantity-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="index" value="{{ loop.index0 }}">
+          <label class="sr-only" for="qty-{{ loop.index }}">Quantité de {{ line.name }}</label>
+          <input id="qty-{{ loop.index }}" type="number" name="quantity" value="{{ line.quantity }}" min="0" max="20">
+          <button class="button secondary" type="submit">Mettre à jour</button>
+        </form>
+      </li>
+      {% endfor %}
+    </ul>
+    <div class="cart-actions">
+      <form method="post" action="{{ url_for('cart_clear') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="button secondary" type="submit">Abandonner la commande</button>
+      </form>
+      <a class="button primary" href="{{ url_for('checkout') }}">Continuer · {{ total|money }}</a>
+    </div>
+  {% else %}
+    <p>Votre panier est vide. Choisissez un produit pour commencer.</p>
+  {% endif %}
+</section>
+{% endblock %}
